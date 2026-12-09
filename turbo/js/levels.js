@@ -13,7 +13,7 @@
     { name: 'Aurora', sky: 0x1d2a5b, tile: 0x22c1dc, tile2: 0x7fe7a8, box: 0xff5a5f },
   ];
   const biome = n => BIOMES[Math.min(BIOMES.length - 1, Math.floor((n - 1) / 5))];
-  const speedOf = n => 9 + (n - 1) * 0.42;                                  // 9 → 19 unidades por segundo
+  const speedOf = n => 7.5 + (n - 1) * 0.38;                                // 7,5 → 16,6 unidades por segundo (los primeros niveles van con calma)
   const rng = seed => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 
   function make(n) {

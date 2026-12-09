@@ -52,13 +52,13 @@ window.GZ = window.GZ || {};
 
   // Zombies. Crecen por noche como en la propuesta: vida +4,5 %, daño +3 %, velocidad +0,4 % (tope +25 %).
   const Z = {
-    errante: { name: 'Errante', hp: 20, speed: 24, dmg: 5 },
-    corredor: { name: 'Corredor', hp: 12, speed: 52, dmg: 4, from: 4 },
+    errante: { name: 'Errante', hp: 20, speed: 21, dmg: 5 },
+    corredor: { name: 'Corredor', hp: 12, speed: 45, dmg: 4, from: 4 },
   };
   const scale = n => ({ hp: 1 + 0.045 * (n - 1), dmg: 1 + 0.03 * (n - 1), speed: Math.min(1.25, 1 + 0.004 * (n - 1)) });
   const count = n => Math.round(3 + 1.4 * Math.pow(n - 1, 0.92));
   const runnerShare = n => (n < Z.corredor.from ? 0 : Math.min(0.35, 0.1 + 0.02 * n));
-  const nightLength = n => Math.min(60, 14 + 2.5 * n);     // segundos en los que van apareciendo
+  const nightLength = n => Math.min(60, 18 + 2.2 * n);     // segundos en los que van apareciendo (más espaciados al principio)
 
   const WEAPONS = {
     piedra: { name: 'Piedra', dmg: 7, cd: 0.5, radius: 18, speed: 430 },

@@ -3,7 +3,7 @@
 (() => {
   const B = window.BRAWL, { CHARS, IDS, STAGES } = B, $ = s => document.querySelector(s);
   const cv = $('#c'), g = cv.getContext('2d'), catImg = new Image(); catImg.src = '../media/giorgio/cara.webp';
-  let M = null, me = 'giorgio', rival = 'tomas', stage = 0, skill = 1, cam = { x: 640, y: 420, z: 1 }, shake = 0, parts = [], pops = [], fxs = [], over = false, raf = 0;
+  let M = null, me = 'giorgio', rival = 'tomas', stage = 0, skill = Math.min(2, Math.max(0, +(localStorage.getItem('gg_pelea_skill') || 0))), cam = { x: 640, y: 420, z: 1 }, shake = 0, parts = [], pops = [], fxs = [], over = false, raf = 0;
   const pad = { mx: 0 };
 
   function resize() { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; }
@@ -21,7 +21,7 @@
   $('#pick').onclick = e => { const b = e.target.closest('button'); if (b) { me = b.dataset.c; menu(); } };
   $('#pickR').onclick = e => { const b = e.target.closest('button'); if (b) { rival = b.dataset.c; menu(); } };
   $('#stages').onclick = e => { const b = e.target.closest('button'); if (b) { stage = +b.dataset.s; menu(); } };
-  $('#skill').onclick = e => { const b = e.target.closest('button'); if (b) { skill = +b.dataset.k; menu(); } };
+  $('#skill').onclick = e => { const b = e.target.closest('button'); if (b) { skill = +b.dataset.k; try { localStorage.setItem('gg_pelea_skill', skill); } catch (e) { /* sin espacio */ } menu(); } };
   $('#go').onclick = start;
   $('#exit').onclick = () => window.parent.postMessage({ gg: 'exit' }, location.origin);
   $('#hudBack').onclick = menu; $('#endMenu').onclick = menu; $('#endGo').onclick = start;

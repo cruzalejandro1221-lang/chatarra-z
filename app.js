@@ -10,6 +10,17 @@ const GAMES = [['ajedrez', 'Ajedrez', '#1d2a5b'], ['poker', 'Póker', '#22a35a']
 const GAME_NAME = Object.assign(Object.fromEntries(GAMES.map(c => [c[0], c[1]])), { chatarra: 'Guerra Zombie' });
 const LEVEL_NAME = ['fácil', 'medio', 'difícil'];
 const A = window.GGAccount;
+// Juegos de Giorgio en el inicio: carrusel destacado + cuadrícula. Sin párrafos: nombre, una frase corta y el progreso.
+const HUB = [
+  { id: 'siete', name: 'Siete Vidas', logo: ['SIETE', 'VIDAS'], line: 'El último gato seco gana', tag: 'Con amigos', img: 'media/giorgio/sorpresa.webp', cls: 'gs', badge: 'ONLINE' },
+  { id: 'carretilla', name: 'La Carretilla', logo: ['LA', 'CARRETILLA'], line: 'Cocina y atiende rápido', tag: 'Cocina', img: 'carretilla/img/carretilla.webp', cls: 'gc', wide: 1 },
+  { id: 'guerra', name: 'Guerra Zombie', logo: ['GUERRA', 'ZOMBIE'], line: 'Sobrevive cada noche', tag: 'Con tu cuenta', img: 'media/giorgio/principal.webp', cls: 'gz' },
+  { id: 'turbo', name: 'Giorgio Turbo', logo: ['GIORGIO', 'TURBO'], line: 'Corre por el tubo 3D', tag: '25 niveles', img: 'media/giorgio/feliz.webp', cls: 'gt' },
+  { id: 'pelea', name: 'Giorgio Brawl', logo: ['GIORGIO', 'BRAWL'], line: 'Saca a tu rival de la arena', tag: '6 luchadores', img: 'media/giorgio/guino.webp', cls: 'gb' },
+  { id: 'chatarra', name: 'Chatarra Z', logo: ['CHATARRA', 'Z'], line: 'Defiende el muro', tag: 'Clásico', img: 'media/chatarra-thumb.jpg', cls: 'gch', photo: 1 },
+];
+const HUB_BY = Object.fromEntries(HUB.map(g => [g.id, g]));
+function tap(kind) { try { if (window.CG && CG.fx) CG.fx(kind || 'click'); } catch (e) { /* sin sonido */ } }
 
 function readJSON(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
 function writeJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { /* sin almacenamiento */ } }
@@ -34,9 +45,9 @@ document.addEventListener('click', e => {
   const g = e.target.closest('[data-goto]'); if (g) { e.preventDefault(); goTo(g.dataset.goto); return; }
   const au = e.target.closest('[data-auth]'); if (au) { openSheet(au.dataset.auth); return; }
   const pf = e.target.closest('[data-profile]'); if (pf) { showProfile(pf.dataset.profile); return; }
-  const p = e.target.closest('[data-play]'); if (p) openGame(p.dataset.play);
-  const c = e.target.closest('[data-classic]'); if (c) { if (CG.INFO[c.dataset.classic]) CG.open(c.dataset.classic); else location.reload(); }
-  const pa = e.target.closest('[data-party]'); if (pa) openParty(pa.dataset.party);
+  const p = e.target.closest('[data-play]'); if (p) { tap(); openGame(p.dataset.play); }
+  const c = e.target.closest('[data-classic]'); if (c) { tap(); if (CG.INFO[c.dataset.classic]) CG.open(c.dataset.classic); else location.reload(); }
+  const pa = e.target.closest('[data-party]'); if (pa) { tap(); openParty(pa.dataset.party); }
 });
 $('#topAcct').addEventListener('click', () => goTo('perfil'));
 
@@ -55,7 +66,7 @@ function paintAvatar(el) {
 }
 function renderIdentity() {
   paintAvatar($('#topAvatar'));
-  $('#helloName').textContent = logged() ? '¡Hola, ' + A.profile.username + '!' : '¡Hola!';
+  $('#helloName').textContent = logged() ? '¡Hola, ' + A.profile.username + '! ¿A qué jugamos?' : '¿A qué jugamos hoy?';
   // nombre que ven los rivales en partidas online
   writeJSON('gg_profile', { name: logged() ? A.profile.username : 'Invitado' });
 }
@@ -68,7 +79,7 @@ async function renderProfile() {
   $('#acctOff').hidden = !!(A && A.enabled);
   $('#guestCard [data-auth]').hidden = !(A && A.enabled);
   ['#logoutBtn', '#deleteBtn', '#renameBtn'].forEach(s => { $(s).hidden = !me; });
-  $('#footNote').textContent = me ? 'Tu historial se guarda en tu cuenta Giorgio.' : 'Como invitado puedes jugar todo, incluso con amigos por enlace, pero no se guardan tus resultados.';
+  $('#footNote').textContent = me ? 'Tu historial se guarda en tu cuenta Giorgio.' : 'Como invitado no se guardan tus resultados.';
   $('#soundToggle').checked = readJSON('gg_sound') !== false;
   renderChatarra();
   if (!me) return;
@@ -152,13 +163,40 @@ function renderChatarra() {
     $('#stats').innerHTML = [[done + '/' + OPEN_LEVELS, 'Niveles'], [stars + '/' + OPEN_LEVELS * 3, 'Estrellas'], [st.bossKills, 'Jefes vencidos'], [st.bestWave, 'Récord infinito']]
       .map(([v, l]) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`).join('');
   }
-  if (!s || (!s.stats.kills && s.maxLevel <= 1)) $('#heroProg').textContent = 'Nuevo';
-  else $('#heroProg').textContent = `Nivel ${Math.min(s.maxLevel, OPEN_LEVELS)} · ${stars}★`;
-  const gz = logged() ? readJSON('gz_save_' + A.user.id) : null;
-  $('#heroProg').textContent = gz && !gz.wiped ? 'Día ' + gz.day + ' · Era ' + gz.era : 'Nuevo';
-  const tb = readJSON('gg_turbo');
-  if (tb && tb.open > 1) $('#turboProg').textContent = 'Nivel ' + tb.open + '/25';
+  $('#czHead').hidden = $('#czRank').hidden = !played;
+  renderHub();
 }
+function progress(id) {
+  if (id === 'guerra') { const gz = logged() ? readJSON('gz_save_' + A.user.id) : null; return gz && !gz.wiped ? 'Día ' + gz.day + ' · Era ' + gz.era : ''; }
+  if (id === 'turbo') { const t = readJSON('gg_turbo'); return t && t.open > 1 ? 'Nivel ' + t.open + '/25' : ''; }
+  if (id === 'carretilla') { const c = readJSON('gg_carretilla'); const st = c && c.stars ? Object.values(c.stars).reduce((a, b) => a + b, 0) : 0; return c && c.open > 1 ? 'Nivel ' + c.open + ' · ' + st + '★' : ''; }
+  if (id === 'chatarra') { const c = readJSON(SAVE_KEY); return c && c.maxLevel > 1 ? 'Nivel ' + Math.min(c.maxLevel, OPEN_LEVELS) : ''; }
+  return '';
+}
+function recent() { return (readJSON('gg_recent') || []).filter(id => HUB_BY[id]); }
+function art(g) { return '<img class="' + (g.photo ? 'ph' : g.wide ? 'wd' : '') + '" src="' + g.img + '" alt="" loading="lazy">'; }
+function renderHub() {
+  const last = recent()[0];
+  const order = last ? [HUB_BY[last]].concat(HUB.filter(g => g.id !== last && g.id !== 'chatarra')) : HUB.filter(g => g.id !== 'chatarra');
+  $('#hero').innerHTML = order.map((g, i) => '<button class="slide ' + g.cls + '-media" data-play="' + g.id + '" aria-label="Jugar ' + g.name + '">' + art(g) +
+    '<span class="gz-logo">' + g.logo[0] + '<br><span>' + g.logo[1] + '</span></span>' +
+    (i === 0 && last ? '<span class="badge cont">SEGUIR JUGANDO</span>' : g.badge ? '<span class="badge">' + g.badge + '</span>' : '') +
+    '<span class="s-line">' + (progress(g.id) || g.line) + '</span><span class="s-play">▶ Jugar</span></button>').join('');
+  $('#heroDots').innerHTML = order.map((_, i) => '<i' + (i ? '' : ' class="on"') + '></i>').join('');
+  $('#gGrid').innerHTML = HUB.map(g => '<button class="g-tile ' + g.cls + '-media" data-play="' + g.id + '">' + art(g) + '<b>' + g.name + '</b><span>' + (progress(g.id) || g.tag) + '</span></button>').join('');
+}
+// carrusel: los puntos siguen al deslizar y avanza solo mientras nadie lo toca
+(function heroLoop() {
+  const hero = $('#hero'); let touched = 0;
+  const idx = () => Math.round(hero.scrollLeft / (hero.firstElementChild ? hero.firstElementChild.offsetWidth + 12 : 1));
+  hero.addEventListener('scroll', () => { const i = idx(); document.querySelectorAll('#heroDots i').forEach((d, k) => d.classList.toggle('on', k === i)); }, { passive: true });
+  ['pointerdown', 'touchstart', 'wheel'].forEach(ev => hero.addEventListener(ev, () => { touched = Date.now(); }, { passive: true }));
+  setInterval(() => {
+    if (current !== 'juegos' || !play.hidden || document.hidden || Date.now() - touched < 9000 || !hero.children.length) return;
+    const n = hero.children.length, next = (idx() + 1) % n;
+    hero.scrollTo({ left: next * (hero.firstElementChild.offsetWidth + 12), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, 4500);
+})();
 $('#soundToggle').addEventListener('change', e => {
   writeJSON('gg_sound', e.target.checked);
   const s = readJSON(SAVE_KEY);                    // también el sonido y la música de Chatarra Z
@@ -190,9 +228,9 @@ const msgs = '<p class="ferr" id="fErr" role="alert" hidden></p><p class="fok" i
 const cat = (img, w) => '<img class="sheet-cat" src="media/giorgio/' + img + '.webp" alt="" width="' + (w || 94) + '">';
 
 const VIEWS = {
-  welcome: () => cat('feliz', 104) + '<h3 id="sheetTitle">¡Bienvenido a Giorgio Games!</h3><p class="lead">Crea tu cuenta para tener perfil, amigos y puntos. Es gratis y toma segundos.</p>' +
-    oauthButtons() + '<button type="button" class="btn primary wide0" data-go="signup">Crear cuenta con correo</button><button type="button" class="btn ghost wide0" data-go="login">Ya tengo cuenta</button>' +
-    '<button type="button" class="link center" data-go="guest">Jugar como invitado</button><p class="tiny">Como invitado juegas todo, también con amigos por enlace, pero no se guardan tu perfil ni tus puntos.</p><p class="tiny"><a href="privacidad.html" target="_blank">Privacidad</a> · <a href="terminos.html" target="_blank">Condiciones</a></p>',
+  welcome: () => cat('feliz', 110) + '<h3 id="sheetTitle">¡Hola! Soy Giorgio</h3><p class="lead">Guarda tu progreso y juega con amigos.</p>' +
+    oauthButtons().replace('<div class="or"><span>o con tu correo</span></div>', '') + '<button type="button" class="btn primary wide0" data-go="guest">Jugar ya</button>' +
+    '<p class="w-links"><button type="button" class="link" data-go="signup">Crear cuenta con correo</button><button type="button" class="link" data-go="login">Ya tengo cuenta</button></p><p class="tiny"><a href="privacidad.html" target="_blank">Privacidad</a> · <a href="terminos.html" target="_blank">Condiciones</a></p>',
   signup: () => cat('guino') + '<h3 id="sheetTitle">Crear cuenta</h3>' + oauthButtons() + '<form id="authForm" novalidate>' +
     '<label class="fld"><span>Nombre de usuario</span><input id="fUser" autocomplete="username" maxlength="16" spellcheck="false" autocapitalize="none" placeholder="giorgio_fan"><small id="userHint">3 a 16: letras minúsculas, números o _</small></label>' +
     emailField() + pwField('Contraseña', 'new-password') +
@@ -240,7 +278,7 @@ body.addEventListener('click', async e => {
   const go = e.target.closest('[data-go]');
   if (go) {
     const g = go.dataset.go;
-    if (g === 'guest') { try { sessionStorage.setItem('gg_guest', '1'); } catch (x) { /* nada */ } sheetLocked = false; closeSheet(); return; }
+    if (g === 'guest') { writeJSON('gg_welcomed', 1); sheetLocked = false; closeSheet(); return; }
     if (g === 'close') { closeSheet(); return; }
     const em = $('#fEmail'); if (em) mail = em.value.trim();
     setMode(g); return;
@@ -370,6 +408,14 @@ const play = $('#play'), frame = $('#frame');
 function openGame(which, sala) {
   // Guerra Zombie se juega con cuenta (la partida se guarda en ella); el modo clásico Chatarra Z, no.
   if (which === 'guerra' && !logged()) { openSheet('welcome'); return; }
+  const meta = HUB_BY[which];
+  if (meta) { writeJSON('gg_recent', [which].concat(recent().filter(x => x !== which)).slice(0, 4)); }
+  const L = $('#launch');
+  L.className = (meta ? meta.cls : 'gz') + '-media on';
+  $('#lLogo').innerHTML = meta ? meta.logo[0] + '<br><span>' + meta.logo[1] + '</span>' : '';
+  $('#lCat').src = meta && !meta.photo && !meta.wide ? meta.img : 'media/giorgio/feliz.webp';
+  const t0 = Date.now();
+  frame.onload = () => { if (frame.src.endsWith('about:blank')) return; setTimeout(() => L.classList.remove('on'), Math.max(0, 650 - (Date.now() - t0))); };
   play.hidden = false;
   play.classList.toggle('land', !which || which === 'chatarra' || which === 'carretilla');
   frame.src = which === 'guerra' ? 'guerra/index.html' : which === 'turbo' ? 'turbo/index.html' : which === 'pelea' ? 'pelea/index.html' : which === 'siete' ? 'siete/index.html' + (sala ? '?sala=' + encodeURIComponent(sala) : '') : which === 'carretilla' ? 'carretilla/index.html' : 'game/index.html';
@@ -384,6 +430,7 @@ function closeGame(fromHistory) {
   play.hidden = true;
   frame.src = 'about:blank';
   if (!fromHistory && history.state && history.state.play) history.back();
+  $('#launch').classList.remove('on');
   renderChatarra(); beat(true);
   goTo(location.hash.slice(1) || 'juegos', false);
 }
@@ -451,7 +498,7 @@ if (A) {
     }
   });
   A.ready.then(() => {
-    let guest = false; try { guest = sessionStorage.getItem('gg_guest') === '1'; } catch (e) { /* nada */ }
-    if (A.enabled && !logged() && !guest && !invite && sheet.hidden) openSheet('welcome');
+    // la bienvenida sale una sola vez en la vida del celular; luego se entra directo a jugar
+    if (A.enabled && !logged() && !readJSON('gg_welcomed') && !invite && sheet.hidden) { writeJSON('gg_welcomed', 1); setTimeout(() => { if (sheet.hidden && play.hidden) openSheet('welcome'); }, 900); }
   });
 }

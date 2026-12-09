@@ -28,6 +28,7 @@
         const i = this.seats.findIndex(s => s.conn === c); if (i < 0) return;
         if (m.t === 'act') this.h.onact(i, m.a);
         else if (m.t === 'chat' && Number.isInteger(m.i)) this.h.onchat(i, m.i);
+        else if (m.t === 'aim' && (m.to === null || Number.isInteger(m.to)) && this.h.onaim) this.h.onaim(i, m.to);
       });
       const gone = () => { const i = this.seats.findIndex(s => s.conn === c); if (i < 0) return; if (this.started) { this.seats[i].conn = null; this.seats[i].away = true; this.h.onleave(i); } else this.seats.splice(i, 1); this.h.onseats(); };
       c.on('close', gone); c.on('error', gone);

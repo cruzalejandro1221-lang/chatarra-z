@@ -96,15 +96,29 @@ if (renderer) {
   const camPos = defaults().pos, camLook = defaults().look; camera.position.copy(camPos); camera.lookAt(camLook);
   function camOn(i) {
     if (i === null || !V || i === V.me) return defaults();
-    const c = seats[i], d = toC(i), far = wide ? 3.3 : 4.2;
-    return { pos: new THREE.Vector3(c.x + d.x * far, 2.35, c.z + d.z * far), look: new THREE.Vector3(c.x, 1.05, c.z) };
+    const c = seats[i], d = toC(i), far = wide ? 3.4 : 4.9;
+    return { pos: new THREE.Vector3(c.x + d.x * far, wide ? 2.5 : 3.4, c.z + d.z * far), look: new THREE.Vector3(c.x, 1.05, c.z) };
   }
   const headOf = i => (i === V.me ? new THREE.Vector3(0, 2.1, 5.6) : new THREE.Vector3(seats[i].x, 1.45, seats[i].z));
-  const hold = i => { if (i === V.me) return new THREE.Vector3(0.1, 2.5, 3.4); const c = seats[i], d = toC(i); return new THREE.Vector3(c.x + d.x * 1.15, 1.25, c.z + d.z * 1.15); };
+  const hold = i => { if (i === V.me) return new THREE.Vector3(0.8, 1.6, 4.0); const c = seats[i], d = toC(i); return new THREE.Vector3(c.x + d.x * 1.15, 1.25, c.z + d.z * 1.15); };
 
-  let anim = null, holder = null, aim = new THREE.Vector3(0, 1, 5), shake = 0, flash = 0;
+  let anim = null, holder = null, aim = new THREE.Vector3(0, 1, 5), shake = 0, flash = 0, aiming = null, lastTurn = -1, lastSq = -1;
+  // cámara al apuntar: si apuntas tú, por encima de tu hombro; si te apuntan a ti, ves la pistola de frente
+  function camAim(i, to) {
+    if (i === V.me) { const h = headOf(to); return { pos: new THREE.Vector3(0.3, wide ? 2.6 : 2.8, wide ? 6.5 : 6.8), look: new THREE.Vector3(h.x * 0.9, 1.1, h.z) }; }
+    if (to === V.me) return { pos: new THREE.Vector3(0, 2.35, wide ? 6.2 : 6.4), look: new THREE.Vector3(seats[i].x, 1.3, seats[i].z) };
+    return camOn(i);
+  }
+  function aimAt(i, to) {
+    if (!V || (anim && anim.k === 'shot')) return;
+    if (to === null || to === undefined || !seats[to]) { aiming = null; holder = null; return; }
+    aiming = { i, to }; holder = i; aim = headOf(to).clone();
+  }
+  function peek() { const sh = shells.children[0]; if (!sh) return; anim = { k: 'peek', t: 0, s: sh, y0: sh.position.y }; }
   function update(v, posOf, hide) {
     V = v; canvas.hidden = false; hidden = hide || hidden;
+    const sq = v.last ? v.last.seq : 0;
+    if (v.turn !== lastTurn || sq !== lastSq) { lastTurn = v.turn; lastSq = sq; aiming = null; if (!anim || anim.k !== 'shot') holder = null; }
     while (cats.length < v.players.length) { const c = makeCat(cats.length); scene.add(c); cats.push(c); }
     seats = v.players.map((p, i) => { const [x, z] = seatXZ(posOf(i), wide ? 3.7 : 2.25); return { x, z }; });
     cats.forEach((c, i) => {
@@ -121,7 +135,7 @@ if (renderer) {
     drawMats(); drawItems();
   }
   // Disparo: agarra la pistola, apunta, aprieta. Con agua moja al elegido; vacía, le revienta al que disparó.
-  function shot(L) { anim = { k: 'shot', t: 0, L, fired: false }; holder = L.who; aim = headOf(L.to).clone(); }
+  function shot(L) { aiming = null; anim = { k: 'shot', t: 0, L, fired: false }; holder = L.who; aim = headOf(L.to).clone(); }
   function boxFor(i, icon) {
     const d = toC(i), s = seats[i]; box.position.set(s.x + d.x * 1.5, 0.02, s.z + d.z * 1.5); box.rotation.y = Math.atan2(d.x, d.z); box.visible = true; lid.rotation.x = 0;
     const it = sprite(icon, 0.3); it.position.copy(box.position); it.position.y = 0.4; it.visible = false; scene.add(it);
@@ -158,6 +172,9 @@ if (renderer) {
         if (k > 0.85 && k < 1.5) { const u = Math.min(1, (k - 0.85) / 0.4); anim.it.scale.setScalar(0.3 + u * 0.95); anim.it.position.y = 0.4 + u * 1.15; }
         if (k > 1.6) { const u = Math.min(1, (k - 1.6) / 0.45); anim.it.position.lerpVectors(new THREE.Vector3(anim.from.x, 1.55, anim.from.z), anim.to, u); anim.it.scale.setScalar(1.25 - u * 0.63); }
         if (k > 2.1) { scene.remove(anim.it); box.visible = false; if (hidden[anim.i]) hidden[anim.i]--; drawItems(); anim = null; }
+      } else if (anim.k === 'peek') {
+        const sh = anim.s, u = Math.min(1, k / 0.45); sh.position.y = anim.y0 + u * 0.95 + Math.sin(k * 4) * 0.03; sh.rotation.y += dt * 2.4;
+        close = sh.position; if (k > 2.5) { sh.position.y = anim.y0; sh.rotation.y = 0; anim = null; }
       } else if (anim.k === 'zoom') {
         focus = anim.i; anim.it.scale.setScalar(0.62 + Math.min(1, k * 2.4) * 0.8); anim.it.position.y = 0.9 + Math.sin(k * 3) * 0.05;
         close = anim.it.position; if (k > 2.3) { scene.remove(anim.it); anim = null; }
@@ -177,7 +194,11 @@ if (renderer) {
     water.geometry.attributes.position.needsUpdate = true;
     flash = Math.max(0, flash - dt * 1.6); blue.intensity = flash * 70;
     // cámara suave hacia quien tiene el foco
-    const c = camOn(focus);
+    let c;
+    if (anim && anim.k === 'shot' && anim.t < 2.25) {                       // antes del gatillo: encuadre de apuntado que se acerca despacio
+      c = camAim(anim.L.who, anim.L.to); const u = anim.t / 2.25; c.pos.lerp(c.look, 0.22 * u * u);
+    } else if (aiming && !anim) c = camAim(aiming.i, aiming.to);
+    else c = camOn(focus);
     if (close) { c.look.copy(close); c.pos.set(close.x * 0.75, close.y + 1.8, close.z + (close.z > 0 ? 2.2 : 2.6)); }
     camPos.lerp(c.pos, Math.min(1, dt * 2.6)); camLook.lerp(c.look, Math.min(1, dt * 2.6));
     shake = Math.max(0, shake - dt * 0.8);
@@ -190,5 +211,5 @@ if (renderer) {
     });
   }
   requestAnimationFrame(frame);
-  window.Siete3D = { update, shot, box: boxFor, zoom, hide, tick, drops: () => drops.filter(d => d.life > 0).length };
+  window.Siete3D = { update, shot, box: boxFor, zoom, hide, tick, aim: aimAt, peek, drops: () => drops.filter(d => d.life > 0).length };
 }

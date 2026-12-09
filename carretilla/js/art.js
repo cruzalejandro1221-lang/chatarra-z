@@ -4,12 +4,12 @@
   const INK = '#3b2412';
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, t) => { const A = hex(a), B = hex(b), k = Math.max(0, Math.min(1, t)); return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
-  // color según la cocción: p < 1 crudo → listo; entre 1,45 y 1,9 se va oscureciendo; desde 1,9 quemado
+  // color según la cocción: p < 1 crudo → listo; entre 1,55 y 2,1 se va oscureciendo; desde 2,1 quemado
   const COOK = {
     papas: ['#f6e7b4', '#f2b53e', '#3e2410'], salchicha: ['#ee9a95', '#b4542f', '#2a160e'],
     pollo: ['#f3cdb0', '#d48a2c', '#341b0b'], carne: ['#cf5560', '#70402a', '#1e1210'],
   };
-  const cookColor = (k, p) => { const c = COOK[k]; return p < 1 ? mix(c[0], c[1], p) : p < 1.45 ? c[1] : mix(c[1], c[2], (p - 1.45) / 0.45); };
+  const cookColor = (k, p) => { const c = COOK[k]; return p < 1 ? mix(c[0], c[1], p) : p < 1.55 ? c[1] : mix(c[1], c[2], (p - 1.55) / 0.55); };
 
   // ---------------------------------------------------------------- piezas sueltas (se usan en estaciones, recipientes y pedidos)
   const fries = (f, w) => { let s = ''; const xs = [10, 18, 26, 34, 42, 50, 22, 38, 30]; xs.forEach((x, i) => { const h = 34 - (i % 3) * 5, r = (i % 5 - 2) * 6; s += '<rect x="' + x + '" y="' + (16 + (i % 3) * 3) + '" width="7" height="' + h + '" rx="2.5" transform="rotate(' + r + ' ' + (x + 3) + ' 40)" fill="' + f + '" stroke="' + INK + '" stroke-width="1.6"/>'; }); return '<g' + (w ? ' transform="' + w + '"' : '') + '>' + s + '</g>'; };

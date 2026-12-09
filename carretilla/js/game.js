@@ -13,10 +13,10 @@
   };
   const DRINK_PRICE = 2, COOK_T = { papas: 7, pollo: 9, salchicha: 6, carne: 8 }, STATION = { papas: 'fry', pollo: 'fry', salchicha: 'grill', carne: 'grill' };
   const LEVELS = [
-    { menu: ['papas'], n: 5, pat: 60, gap: [6, 9], fry: 2 },
-    { menu: ['papas'], drinks: true, n: 6, pat: 52, gap: [6, 9], fry: 2 },
-    { menu: ['papas', 'hotdog'], drinks: true, sauces: true, n: 7, pat: 52, gap: [6, 8.5], fry: 2 },
-    { menu: ['papas', 'hotdog', 'salchipapa'], drinks: true, sauces: true, n: 8, pat: 50, gap: [6, 8], fry: 2 },
+    { menu: ['papas'], n: 5, pat: 64, gap: [8, 11], fry: 2 },
+    { menu: ['papas'], drinks: true, n: 6, pat: 58, gap: [7.5, 10], fry: 2 },
+    { menu: ['papas', 'hotdog'], drinks: true, sauces: true, n: 7, pat: 56, gap: [7, 9.5], fry: 2 },
+    { menu: ['papas', 'hotdog', 'salchipapa'], drinks: true, sauces: true, n: 8, pat: 54, gap: [6.5, 9], fry: 2 },
     { menu: ['papas', 'hotdog', 'salchipapa', 'broster'], drinks: true, sauces: true, n: 8, pat: 52, gap: [6, 8.5], fry: 3 },
     { menu: ['papas', 'hotdog', 'salchipapa', 'broster', 'hamburguesa'], drinks: true, sauces: true, n: 9, pat: 52, gap: [6, 8], fry: 3 },
     { menu: 'all', drinks: true, sauces: true, n: 9, pat: 50, gap: [5.5, 8], fry: 3, two: 0.3 },
@@ -124,7 +124,7 @@
     }
     if (addToPlate(k, { q: 'ok' }, el) && G.tut >= 0) { /* nada */ }
   }
-  const stateOf = (k, t) => { const p = t / COOK_T[k]; return { p, q: p < 1 ? 'raw' : p < 1.9 ? 'ok' : 'burnt', c: A.cookColor(k, p) }; };
+  const stateOf = (k, t) => { const p = t / COOK_T[k]; return { p, q: p < 1 ? 'raw' : p < 2.1 ? 'ok' : 'burnt', c: A.cookColor(k, p) }; };
   function tapSlot(st, i, el) {
     if (!G || G.over || G.paused) return;
     const it = G[st][i]; if (!it) return;
@@ -252,9 +252,9 @@
       const s = stateOf(it.k, it.t), food = el.querySelector('.food'), ring = el.querySelector('.rf'), lab = el.querySelector('.st');
       food.style.setProperty('--f', s.c);
       if (it.k === 'salchicha') food.querySelectorAll('path').forEach(p => { p.style.opacity = s.p >= 1 ? 0.55 : 0; });
-      const q = s.p < 1 ? 'cook' : s.p < 1.45 ? 'ready' : s.p < 1.9 ? 'warn' : 'burnt';
+      const q = s.p < 1 ? 'cook' : s.p < 1.55 ? 'ready' : s.p < 2.1 ? 'warn' : 'burnt';
       if (el.dataset.q !== q) { el.dataset.q = q; lab.textContent = q === 'ready' ? '¡Listo!' : q === 'warn' ? '¡Sácalo!' : q === 'burnt' ? 'Quemado' : ''; if (q === 'ready') { SFX.ding(); if (G.tut === 1) G.tut = 2; } if (q === 'warn') tone(440, 0.1, 'square', 0.03); }
-      ring.style.strokeDashoffset = q === 'cook' ? 100 - s.p * 100 : q === 'ready' ? 0 : q === 'warn' ? (s.p - 1.45) / 0.45 * 100 : 0;
+      ring.style.strokeDashoffset = q === 'cook' ? 100 - s.p * 100 : q === 'ready' ? 0 : q === 'warn' ? (s.p - 1.55) / 0.55 * 100 : 0;
     }));
     const oil = stage.querySelector('.fryer'); if (oil) oil.classList.toggle('on', G.fry.some(Boolean));
     sizzleOn(active);

@@ -24,7 +24,7 @@
       const grid = Array.from({ length: H }, () => Array(W).fill(null));
       let queue = [], cur = null, nextK = null, score = 0, lines = 0, level = START_LEVEL[ctx.level], over = false, paused = false, acc = 0, last = performance.now(), raf = 0, flash = [];
       const take = () => { if (queue.length < 2) queue = queue.concat(bag()); return queue.shift(); };
-      const interval = () => Math.max(70, 820 - level * 72);
+      const interval = () => Math.max(90, Math.round(900 * Math.pow(0.86, level)));   // sube de a poco: 900 ms → 200 ms en el nivel 11
       function spawn() {
         const k = nextK || take(); nextK = take();
         cur = { k, cells: SHAPES[k].map(c => c.slice()), x: 3, y: 0 };
