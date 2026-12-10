@@ -34,10 +34,10 @@
     $('#join').onclick = () => { nm(); const c = $('#code').value.trim(); if (c.length < 5) { $('#code').focus(); return; } joinRoom(c); };
   }
   function howTo(after) {
-    const caps = '<div class="how-caps"><i class="cap w">' + A.icon('agua') + '</i><i class="cap w">' + A.icon('agua') + '</i><i class="cap e"></i><i class="cap e"></i><i class="cap e"></i></div>';
+    const caps = '<div class="how-caps">' + [1, 1, 0, 0, 0].map(w => '<i class="cap img">' + A.prop(w ? 'carga-agua' : 'carga-vacia') + '</i>').join('') + '</div>';
     const cards = [
       [caps, 'La pistola trae cargas con <b>agua</b> y <b>vacías</b>. Sabes cuántas hay de cada una, no el orden.'],
-      ['<div class="how-art">' + A.icon('pistola') + '</div>', 'En tu turno disparas <b>a otro gato</b> o <b>a ti</b>. Si te disparas y sale vacía, <b>juegas otra vez</b>.'],
+      ['<div class="how-art">' + A.prop('pistola') + '</div>', 'En tu turno disparas <b>a otro gato</b> o <b>a ti</b>. Si te disparas y sale vacía, <b>juegas otra vez</b>.'],
       ['<div class="how-items">' + A.item('monoculo') + A.item('hielo') + A.item('sardina') + '</div>', 'Desde la ronda 2 recibes <b>objetos</b>. Úsalos antes de disparar: ver la carga, mojar doble, curarte…'],
       ['<div class="how-art">' + A.icon('corona') + '</div>', 'Gana la ronda el último gato seco. <b>Gana la partida</b> quien gane 2 de las 3 rondas.'],
     ];
@@ -200,7 +200,7 @@
       el.hidden = false; chime(true); tone(110, 0.6, 'triangle', 0.07);
     }
     at(t0, () => {
-      const caps = Array.from({ length: n }, (_, i) => '<i class="cap ' + (i < bad ? 'w' : 'e') + '" style="animation-delay:' + (i * 0.16) + 's">' + (i < bad ? A.icon('agua') : '') + '</i>').join('');
+      const caps = Array.from({ length: n }, (_, i) => '<i class="cap img" style="animation-delay:' + (i * 0.16) + 's">' + A.prop(i < bad ? 'carga-agua' : 'carga-vacia') + A.prop('carga-vacia').replace('class="prop"', 'class="prop mixed"') + '</i>').join('');
       el.innerHTML = '<div class="in-card"><p class="in-kick">Carga nueva</p><div class="caps" id="caps">' + caps + '</div><p class="in-cnt" id="cnt">&nbsp;</p></div>'; el.hidden = false;
       for (let i = 0; i < n; i++) tone(520 + i * 40, 0.05, 'triangle', 0.05, i * 0.16);
     });
@@ -221,7 +221,7 @@
     const w = v.last.roundWin, P = v.players[w], me = w === v.me;
     impact(me ? '¡GANASTE LA RONDA!' : P.name + ' gana la ronda', 'g', '', END_MS - 300); chime(me); if (me) buzz([40, 30, 40]);
   }
-  function caption(art, name, desc) { const c = $('#cap'); c.innerHTML = '<span class="art">' + (C.ITEMS[art] ? A.item(art) : A.icon(art)) + '</span><div><b>' + esc(name) + '</b>' + (desc ? '<small>' + esc(desc) + '</small>' : '') + '</div>'; c.hidden = false; clearTimeout(c._t); c._t = setTimeout(() => { c.hidden = true; }, 2600); }
+  function caption(art, name, desc) { const c = $('#cap'); c.innerHTML = '<span class="art">' + (C.ITEMS[art] ? A.item(art) : art.startsWith('p:') ? A.prop(art.slice(2)) : A.icon(art)) + '</span><div><b>' + esc(name) + '</b>' + (desc ? '<small>' + esc(desc) + '</small>' : '') + '</div>'; c.hidden = false; clearTimeout(c._t); c._t = setTimeout(() => { c.hidden = true; }, 2600); }
   const seatPos = (i, v) => { const n = v.players.length, r = (i - v.me + n) % n; return n === 2 ? ['me', 'top'][r] : n === 3 ? ['me', 'left', 'right'][r] : ['me', 'left', 'top', 'right'][r]; };
   const crowns = p => (p.wins ? '<span class="crowns">' + A.icon('corona').repeat(p.wins) + '</span>' : '');
   const heartsOf = (p, i, n, brk) => A.hearts(n, p.max, brk, p.danger);
@@ -275,16 +275,18 @@
     app.querySelectorAll('.seat').forEach(s => { s.classList.remove('pick'); s.classList.toggle('aimed', +s.dataset.p === p && !self); });
     const b = app.querySelector('.bot'); b.classList.add('aiming');
     const slot = b.querySelector('.acts, .aimbar, .say');
-    if (slot) slot.outerHTML = '<div class="aimbar"><button class="b lower" id="lower" aria-label="Bajar la pistola">✕</button><button class="trig' + (self ? ' self' : '') + '" id="trig"><u></u><span>' + A.icon('pistola') + 'Mantén para disparar</span><small>' + (self ? 'a ti mismo: si sale vacía, juegas otra vez' : 'a ' + esc(V.players[p].name)) + '</small></button></div>';
+    if (slot) slot.outerHTML = '<div class="aimbar"><button class="b lower" id="lower" aria-label="Bajar la pistola">✕</button><button class="trig' + (self ? ' self' : '') + '" id="trig"><u></u><span>' + A.prop('pistola') + 'Mantén para disparar</span><small>' + (self ? 'a ti mismo: si sale vacía, juegas otra vez' : 'a ' + esc(V.players[p].name)) + '</small></button></div>';
+    if (self) selfGun(); else { const sg = $('#selfgun'); if (sg) sg.remove(); }
     const t = $('#trig'); let ht = 0;
     const fire = () => { ht = 0; t.classList.add('done'); buzz(45); const to = aiming; aiming = null; send({ t: 'shoot', to }); };
-    const start = e => { e.preventDefault(); if (ht || t.classList.contains('done')) return; t.classList.add('hold'); heart(0); heart(0.5); buzz(12); ht = setTimeout(fire, 1000); };
-    const stop = () => { if (!ht) return; clearTimeout(ht); ht = 0; t.classList.remove('hold'); };
+    const start = e => { e.preventDefault(); if (ht || t.classList.contains('done')) return; t.classList.add('hold'); const sg = $('#selfgun'); if (sg) sg.classList.add('hold'); heart(0); heart(0.5); buzz(12); ht = setTimeout(fire, 1000); };
+    const stop = () => { if (!ht) return; clearTimeout(ht); ht = 0; t.classList.remove('hold'); const sg = $('#selfgun'); if (sg) sg.classList.remove('hold'); };
     t.addEventListener('pointerdown', start); ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => t.addEventListener(ev, stop));
     t.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) start(e); }); t.addEventListener('keyup', stop);
     t.addEventListener('contextmenu', e => e.preventDefault());
     $('#lower').onclick = () => { aiming = null; if (host) aimAll(V.me, null); else { guest.send({ t: 'aim', to: null }); onAim(V.me, null); } table(V, {}); };
   }
+  function selfGun(cls) { if ($('#selfgun')) return; app.insertAdjacentHTML('beforeend', '<div id="selfgun" class="' + (cls || '') + '">' + A.prop('pistola-frente') + '</div>'); }
   // alguien apunta (o piensa): todos lo ven en la mesa
   function onAim(p, to, th) {
     if (!V || V.turn !== p || V.phase === 'over') return;
@@ -292,7 +294,7 @@
     if (window.Siete3D && window.Siete3D.aim) window.Siete3D.aim(p, to);
     if (to === null || to === undefined) return;
     heart(0);
-    if (to === V.me && p !== V.me) { buzz(25); caption('mira', '¡Te apunta!', V.players[p].name); }
+    if (to === V.me && p !== V.me) { buzz(25); caption('p:pistola-frente', '¡Te apunta!', V.players[p].name); }
     else if (to === p && p !== V.me) caption('yo', V.players[p].name + ' se apunta', 'Si sale vacía, juega otra vez');
   }
   // ficha de un objeto: dibujo grande, qué hace y cómo usarlo
@@ -326,6 +328,7 @@
       return;
     }
     if (S) S.shot(L);
+    if (L.self && L.who === v.me) { selfGun('hold'); setTimeout(() => { const g = $('#selfgun'); if (g) g.remove(); }, 2250); }
     heart(0.2); heart(0.95); heart(1.5); heart(1.88);
     setTimeout(() => {
       if (V !== v) return;

@@ -203,3 +203,26 @@ body.wet::after { content: ""; position: fixed; inset: 0; z-index: 5; pointer-ev
 .tm { display: inline-flex; align-items: center; gap: 4px; } .tm .ic { width: 18px; height: 18px; }
 .bot { min-height: 150px; gap: 7px; }
 @media (prefers-reduced-motion: reduce) { .it.new.in, .sheet, .sheet .art, .seat.risky .hearts { animation: none; } .table.d3 .it.new { opacity: 1; } }
+
+/* ================= v2.1: objetos, cargas, pistola y maletín ilustrados ================= */
+img.itm, img.prop { display: block; width: 100%; height: 100%; object-fit: contain; pointer-events: none; -webkit-user-drag: none; user-select: none; }
+.it img.itm { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .35)); }
+.mini img.itm { width: 20px; height: 20px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .7)); }
+.tied img.itm { width: 15px; height: 15px; }
+.how-items img.itm { width: 74px; height: 74px; }
+.sheet .art img.itm { filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .3)); }
+.how-art img.prop { filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .3)); }
+.trig img.prop { width: 34px; height: 30px; transform: scaleX(-1) rotate(-8deg); filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .3)); }
+.trig.hold img.prop { animation: trigshake .12s linear infinite; } @keyframes trigshake { 50% { transform: scaleX(-1) rotate(-12deg) translateX(1px); } }
+.cap.img, .caps.mix .cap.img { width: 36px; height: 52px; border: 0; border-radius: 0; background: none; box-shadow: none; position: relative; color: transparent; }
+.cap.img img { position: absolute; inset: 0; transition: opacity .25s; }
+.cap.img img.mixed { opacity: 0; } .caps.mix .cap.img img.mixed { opacity: 1; } .caps.mix .cap.img img:not(.mixed) { opacity: 0; }
+.caps:has(.cap.img) { gap: 4px; min-height: 56px; }
+.how-caps .cap.img { width: 34px; height: 50px; }
+#selfgun { position: fixed; left: 50%; top: 40%; width: min(38vw, 180px); pointer-events: none; z-index: 2; transform: translate(-50%, -50%); filter: drop-shadow(0 14px 18px rgba(0, 0, 0, .65)); animation: sgin .45s cubic-bezier(.2, 1.4, .4, 1) backwards, sgwob 2.4s ease-in-out .45s infinite; }
+#selfgun img { width: 100%; height: auto; }
+#selfgun.hold { animation: sgin .45s cubic-bezier(.2, 1.4, .4, 1) backwards, sgshake .11s linear infinite; }
+@keyframes sgin { from { opacity: 0; transform: translate(-50%, -10%) scale(.55); } }
+@keyframes sgwob { 50% { transform: translate(-50%, -52%) rotate(3deg); } }
+@keyframes sgshake { 50% { transform: translate(-49%, -50%) rotate(-2deg) scale(1.03); } }
+@media (prefers-reduced-motion: reduce) { #selfgun, #selfgun.hold { animation: none; } }

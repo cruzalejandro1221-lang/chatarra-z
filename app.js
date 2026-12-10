@@ -12,12 +12,12 @@ const LEVEL_NAME = ['fácil', 'medio', 'difícil'];
 const A = window.GGAccount;
 // Juegos de Giorgio en el inicio: carrusel destacado + cuadrícula. Sin párrafos: nombre, una frase corta y el progreso.
 const HUB = [
-  { id: 'siete', name: 'Siete Vidas', logo: ['SIETE', 'VIDAS'], line: 'El último gato seco gana', tag: 'Con amigos', img: 'media/giorgio/sorpresa.webp', cls: 'gs', badge: 'ONLINE' },
-  { id: 'carretilla', name: 'La Carretilla', logo: ['LA', 'CARRETILLA'], line: 'Cocina y atiende rápido', tag: 'Cocina', img: 'carretilla/img/carretilla.webp', cls: 'gc', wide: 1 },
-  { id: 'guerra', name: 'Guerra Zombie', logo: ['GUERRA', 'ZOMBIE'], line: 'Sobrevive cada noche', tag: 'Con tu cuenta', img: 'media/giorgio/principal.webp', cls: 'gz' },
-  { id: 'turbo', name: 'Giorgio Turbo', logo: ['GIORGIO', 'TURBO'], line: 'Corre por el tubo 3D', tag: '25 niveles', img: 'media/giorgio/feliz.webp', cls: 'gt' },
-  { id: 'pelea', name: 'Giorgio Brawl', logo: ['GIORGIO', 'BRAWL'], line: 'Saca a tu rival de la arena', tag: '6 luchadores', img: 'media/giorgio/guino.webp', cls: 'gb' },
-  { id: 'chatarra', name: 'Chatarra Z', logo: ['CHATARRA', 'Z'], line: 'Defiende el muro', tag: 'Clásico', img: 'media/chatarra-thumb.jpg', cls: 'gch', photo: 1 },
+  { id: 'siete', cover: 'media/covers/siete.webp', name: 'Siete Vidas', logo: ['SIETE', 'VIDAS'], line: 'El último gato seco gana', tag: 'Con amigos', img: 'media/giorgio/sorpresa.webp', cls: 'gs', badge: 'ONLINE' },
+  { id: 'carretilla', cover: 'media/covers/carretilla.webp', name: 'La Carretilla', logo: ['LA', 'CARRETILLA'], line: 'Cocina y atiende rápido', tag: 'Cocina', img: 'carretilla/img/carretilla.webp', cls: 'gc', wide: 1 },
+  { id: 'guerra', cover: 'media/covers/guerra.webp', name: 'Guerra Zombie', logo: ['GUERRA', 'ZOMBIE'], line: 'Sobrevive cada noche', tag: 'Con tu cuenta', img: 'media/giorgio/principal.webp', cls: 'gz' },
+  { id: 'turbo', cover: 'media/covers/turbo.webp', name: 'Giorgio Turbo', logo: ['GIORGIO', 'TURBO'], line: 'Corre por el tubo 3D', tag: '25 niveles', img: 'media/giorgio/feliz.webp', cls: 'gt' },
+  { id: 'pelea', cover: 'media/covers/pelea.webp', name: 'Giorgio Brawl', logo: ['GIORGIO', 'BRAWL'], line: 'Saca a tu rival de la arena', tag: '6 luchadores', img: 'media/giorgio/guino.webp', cls: 'gb' },
+  { id: 'chatarra', cover: 'media/covers/chatarra.webp', name: 'Chatarra Z', logo: ['CHATARRA', 'Z'], line: 'Defiende el muro', tag: 'Clásico', img: 'media/chatarra-thumb.jpg', cls: 'gch', photo: 1 },
 ];
 const HUB_BY = Object.fromEntries(HUB.map(g => [g.id, g]));
 function tap(kind) { try { if (window.CG && CG.fx) CG.fx(kind || 'click'); } catch (e) { /* sin sonido */ } }
@@ -174,11 +174,11 @@ function progress(id) {
   return '';
 }
 function recent() { return (readJSON('gg_recent') || []).filter(id => HUB_BY[id]); }
-function art(g) { return '<img class="' + (g.photo ? 'ph' : g.wide ? 'wd' : '') + '" src="' + g.img + '" alt="" loading="lazy">'; }
+function art(g) { if (g.cover) return '<img class="ph cv" src="' + g.cover + '" alt="" loading="lazy">'; return '<img class="' + (g.photo ? 'ph' : g.wide ? 'wd' : '') + '" src="' + g.img + '" alt="" loading="lazy">'; }
 function renderHub() {
   const last = recent()[0];
   const order = last ? [HUB_BY[last]].concat(HUB.filter(g => g.id !== last && g.id !== 'chatarra')) : HUB.filter(g => g.id !== 'chatarra');
-  $('#hero').innerHTML = order.map((g, i) => '<button class="slide ' + g.cls + '-media" data-play="' + g.id + '" aria-label="Jugar ' + g.name + '">' + art(g) +
+  $('#hero').innerHTML = order.map((g, i) => '<button class="slide ' + g.cls + '-media' + (g.cover ? ' cvr' : '') + '" data-play="' + g.id + '" aria-label="Jugar ' + g.name + '">' + art(g) +
     '<span class="gz-logo">' + g.logo[0] + '<br><span>' + g.logo[1] + '</span></span>' +
     (i === 0 && last ? '<span class="badge cont">SEGUIR JUGANDO</span>' : g.badge ? '<span class="badge">' + g.badge + '</span>' : '') +
     '<span class="s-line">' + (progress(g.id) || g.line) + '</span><span class="s-play">▶ Jugar</span></button>').join('');

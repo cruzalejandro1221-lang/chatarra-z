@@ -69,22 +69,13 @@ if (renderer) {
   // objetos sobre la mesa, a la vista de todos (dibujos SVG como texturas)
   const items = new THREE.Group(); scene.add(items);
   const mats = new THREE.Group(); scene.add(mats);
-  const texCache = {};
-  function tex(k) {
-    if (texCache[k]) return texCache[k];
-    const c = document.createElement('canvas'); c.width = c.height = 256; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
-    const img = new Image(); img.onload = () => { const x = c.getContext('2d'); x.clearRect(0, 0, 256, 256); x.drawImage(img, 14, 14, 228, 228); t.needsUpdate = true; };
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(window.SieteArt.svg(k).replace('<svg ', '<svg width="256" height="256" '));
-    return (texCache[k] = t);
-  }
-  const sprite = (k, s) => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex(k), transparent: true, depthWrite: false })); o.scale.setScalar(s); return o; };
+  // texturas de los dibujos (objetos y maletín ilustrados)
+  const texCache = {}, loader = new THREE.TextureLoader();
+  function tex(url) { if (texCache[url]) return texCache[url]; const t = loader.load(url); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return (texCache[url] = t); }
+  const sprite = (k, s) => { const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex('img/items/' + k + '.webp'), transparent: true, depthWrite: false })); o.scale.setScalar(s); return o; };
   // maletín del reparto
-  const box = new THREE.Group(); scene.add(box); box.visible = false;
-  const purple = mat(0x7b3fe4, { roughness: 0.45 }), ribbon = mat(0xffc629, { roughness: 0.4 });
-  mesh(new THREE.BoxGeometry(0.9, 0.42, 0.62), purple, 0, 0.21, 0, box); mesh(new THREE.BoxGeometry(0.16, 0.43, 0.63), ribbon, 0, 0.21, 0, box);
-  mesh(new THREE.TorusGeometry(0.12, 0.03, 8, 16, Math.PI), ribbon, 0, 0.62, 0, box);
-  const lid = new THREE.Group(); lid.position.set(0, 0.42, -0.31); box.add(lid);
-  mesh(new THREE.BoxGeometry(0.96, 0.12, 0.66), purple, 0, 0.06, 0.31, lid); mesh(new THREE.BoxGeometry(0.18, 0.13, 0.67), ribbon, 0, 0.06, 0.31, lid);
+  const boxShut = tex('img/props/maletin.webp'), boxOpen = tex('img/props/maletin-abierto.webp');
+  const box = new THREE.Sprite(new THREE.SpriteMaterial({ map: boxShut, transparent: true, depthWrite: false })); box.center.set(0.5, 0); box.scale.set(1.55, 1.42, 1); scene.add(box); box.visible = false;
   // remolino: anillo que gira alrededor de la mesa
   const swirl = flat(mesh(new THREE.TorusGeometry(2.7, 0.06, 8, 64, Math.PI * 1.6), new THREE.MeshBasicMaterial({ color: 0x35c9a0, transparent: true, opacity: 0 }), 0, 0.5, 0)); swirl.rotation.x = Math.PI / 2;
   // partículas con color: agua, chispas, lana, burbujas
@@ -164,7 +155,7 @@ if (renderer) {
   function shot(L) { aiming = null; anim = { k: 'shot', t: 0, L, fired: false }; holder = L.who; aim = headOf(L.to).clone(); }
   // Reparto: el maletín se abre al centro y cada objeto nuevo vuela al lugar de su dueño
   function deal(gain) {
-    box.position.set(0, 0.02, -1.2); box.rotation.set(0, 0, 0); box.visible = true; lid.rotation.x = 0;
+    box.position.set(0, 0.02, -1.05); box.material.map = boxShut; box.material.rotation = 0; box.scale.set(1.55, 1.42, 1); box.visible = true;
     const fly = [];
     V.players.forEach((p, i) => { const g = (gain[i] || []).length; if (!g || p.out) return; for (let n = 0; n < g; n++) { const k = p.items.length - g + n; if (k < 0) continue; const s = sprite(p.items[k], 0.3); s.visible = false; s.position.set(box.position.x, 0.45, box.position.z); scene.add(s); fly.push({ s, to: slot(i, k), i, d: fly.length * 0.07 }); } });
     anim = { k: 'deal', t: 0, fly };
@@ -248,7 +239,8 @@ if (renderer) {
         if (k > 4.2) anim = null;
       } else if (anim.k === 'deal') {
         focus = null; over = true;
-        if (k < 0.7) box.rotation.z = Math.sin(k * 40) * 0.05 * (k / 0.7); else { box.rotation.z = 0; lid.rotation.x = -Math.min(1.9, (k - 0.7) * 7); }
+        if (k < 0.7) box.material.rotation = Math.sin(k * 40) * 0.07 * (k / 0.7);
+        else { box.material.rotation = 0; if (box.material.map !== boxOpen) { box.material.map = boxOpen; burst(new THREE.Vector3(box.position.x, 0.9, box.position.z), 0xffd25a, 30, 2.6, 1.6); } const u = Math.min(1, (k - 0.7) / 0.3), b = 1 + 0.14 * Math.sin(u * Math.PI); box.scale.set(1.55 * b, 1.42 * b, 1); }
         anim.fly.forEach(f => {
           const u = k - 0.8 - f.d; if (u < 0) return; f.s.visible = true;
           if (u < 0.45) { const w = u / 0.45; f.s.position.y = 0.45 + w * 1.1; f.s.scale.setScalar(0.3 + w * 0.5); }

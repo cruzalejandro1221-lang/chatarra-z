@@ -54,9 +54,10 @@
     reloj: '<circle cx="12" cy="13" r="8" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 9v4.5l3 2M9.5 2.5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>',
     peligro: '<path d="M12 3l10 17H2z" fill="#e5383b"' + st(1.8) + '/><path d="M12 9v5" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17" r="1.3" fill="#fff"/>',
   };
-  const item = k => svg(ITEM[k] || '');
+  const item = k => (ITEM[k] ? '<img class="itm" src="img/items/' + k + '.webp" alt="" draggable="false">' : '');
+  const prop = k => '<img class="prop" src="img/props/' + k + '.webp" alt="" draggable="false">';
   const icon = (k, cls) => '<i class="ic' + (cls ? ' ' + cls : '') + '">' + svg(ICON[k] || '', '0 0 24 24') + '</i>';
   // corazones como fila de íconos: vivos, perdidos (huecos) y, si hace falta, los que se están rompiendo
   const hearts = (n, max, brk, risky) => { let s = ''; for (let i = 0; i < max; i++) s += i < n ? icon(risky ? 'roto' : 'corazon') : i < n + (brk || 0) ? icon('corazon', 'brk') : icon('hueco'); return '<span class="hearts">' + s + '</span>'; };
-  window.SieteArt = { item, icon, hearts, ITEM, svg: (k) => svg(ITEM[k] || '') };
+  window.SieteArt = { item, prop, icon, hearts, ITEM, svg: (k) => svg(ITEM[k] || '') };
 })();
